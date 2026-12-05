@@ -5,10 +5,11 @@ MCP server for [MusicBrainz](https://musicbrainz.org), the open music encycloped
 ## Commands
 
 ```bash
-npm run build          # tsc + esbuild bundle → dist/index.js + dist/bundle.js
-npm test               # tsc typecheck + vitest run
+npm run build          # tsc + mcp-utils-bundle → dist/index.js + dist/bundle.js
+npm test               # tsc typecheck (src + tests, tsconfig.test.json) + vitest run
 npm run test:watch     # vitest watch
 npm run test:coverage  # tsc typecheck + vitest run --coverage (v8 reporter, no thresholds)
+npm run skills:check   # the generated SKILL.md sections match manifest/mint.yaml/_meta.mint (after a build)
 ```
 
 Run locally (requires built `dist/`):
@@ -80,11 +81,11 @@ Loaded via `dotenv` from `.env` next to `dist/` (guarded import; the mcpb bundle
 
 ## Testing
 
-Tests live in `tests/` (vitest). No real network — `fetch` (in `client.test.ts`) and `client.get`/`client.coverArt`/`client.write` (in tool tests) are mocked. (The throttle itself is unit-tested upstream in `@chrischall/mcp-utils`; `client.test.ts` pins the end-to-end 1 req/s spacing, timeout and Retry-After behaviour with fake timers.) `tests/server-boot.test.ts` spawns the real built artifacts (`dist/bundle.js` with no `node_modules`, and `dist/index.js`) and asserts the `initialize` + `tools/list` handshake.
+Tests live in `tests/` (vitest). No real network — `fetch` (in `client.test.ts`) and `client.get`/`client.coverArt`/`client.write` (in tool tests) are mocked. (The throttle itself is unit-tested upstream in `@chrischall/mcp-utils`; `client.test.ts` pins the end-to-end 1 req/s spacing, timeout and Retry-After behaviour with fake timers.) The contract tests use the `@chrischall/mcp-utils/test` kit: `tests/server-boot.test.ts` (`defineServerBootSuite`) spawns the real built artifacts (`dist/bundle.js` with no `node_modules`, and `dist/index.js`) and asserts the `initialize` + `tools/list` handshake; `tests/tools/mint-hints.test.ts` checks `_meta.mint` and the annotation rules against this repo's intent table; `tests/packaging.test.ts` checks the publish files, the manifest roster and the release-please files.
 
 ## Versioning
 
-Version lives in `src/version.ts` (`VERSION`, marked `// x-release-please-version`), mirrored into `package.json`, `manifest.json`, `server.json` (×2), and the two `.claude-plugin/*` manifests. **Don't hand-bump** — release-please owns it via `extra-files` in `release-please-config.json`. `versionSyncTest` fails the build if any marker drifts from `package.json`.
+`src/version.ts` holds `VERSION` (`// x-release-please-version`); release-please owns every version-carrying file. See `docs/fleet-conventions.md` in `chrischall/workflows`.
 
 <!-- pr-workflow:v3 -->
 ## Pull requests & release notes

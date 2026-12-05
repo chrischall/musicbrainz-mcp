@@ -1,4 +1,4 @@
-import { minifiedResult, resolveView, stripMediaUrls, viewParam, type View } from '@chrischall/mcp-utils';
+import { createViewKit } from '@chrischall/mcp-utils';
 
 /**
  * The rungs this server honours (`@chrischall/mcp-utils`' `view` vocabulary;
@@ -27,16 +27,15 @@ const NOTE =
   'No field projection: this server has no verified record of which MusicBrainz fields matter, and inventing ' +
   'one would risk dropping a field a caller needs.';
 
+const kit = createViewKit(MB_VIEWS, { note: NOTE, label: 'musicbrainz-mcp' });
+
 /** The `view` parameter every read tool in this server takes. */
-export const viewArg = (): ReturnType<typeof viewParam> => viewParam(MB_VIEWS, { note: NOTE });
+export const viewArg = kit.viewArg;
 
 /**
- * Answer in the requested rung.
+ * Answer in the requested rung: compact strips media URLs, full is untouched.
  *
  * Only ever called from a READ tool. A write's response is a receipt — an id,
  * a status — with nothing to strip and everything to keep.
  */
-export function viewResponse(view: string | undefined, data: unknown): ReturnType<typeof minifiedResult> {
-  const rung: View = resolveView(view, MB_VIEWS);
-  return minifiedResult(rung === 'compact' ? stripMediaUrls(data) : data);
-}
+export const viewResponse = kit.viewResponse;

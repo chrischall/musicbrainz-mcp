@@ -1,24 +1,37 @@
-// Invariant: the Claude Code plugin manifest declares its MCP config under the
-// key Claude Code actually reads (`mcpServers`), and the file it points at ships.
-// `mcp` is not a plugin.json field — Claude Code ignores it at load time.
-import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// The publish-time invariants that only fail once a tag exists, from the
+// shared `@chrischall/mcp-utils/test` kit: package.json `files`/`bin`,
+// plugin.json's `mcpServers` (Claude Code ignores an `mcp` key), `.mcp.json`
+// launching via npx, server.json's 100-char description and schema date, the
+// mcpb manifest schema, the manifest/README tool roster, and release-please's
+// version-carrying files.
+import { describe, it, expect, beforeAll } from 'vitest';
+import { join } from 'node:path';
+import {
+  checkManifestRoster,
+  checkPackaging,
+  checkReleaseFiles,
+  listRegisteredTools,
+  type ListedTool,
+} from '@chrischall/mcp-utils/test';
+import { ALL_TOOLS } from './tools/all-tools.js';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const plugin = JSON.parse(
-  readFileSync(join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8'),
-) as Record<string, unknown>;
+const root = join(import.meta.dirname, '..');
 
-describe('plugin.json packaging', () => {
-  it('declares the MCP config under `mcpServers`, not the ignored `mcp` key', () => {
-    expect(plugin).not.toHaveProperty('mcp');
-    expect(plugin.mcpServers).toBe('./.mcp.json');
+describe('packaging', () => {
+  let tools: ListedTool[] = [];
+  beforeAll(async () => {
+    tools = await listRegisteredTools(ALL_TOOLS);
   });
 
-  it('points `mcpServers` at a file that exists', () => {
-    expect(typeof plugin.mcpServers).toBe('string');
-    expect(existsSync(join(ROOT, plugin.mcpServers as string))).toBe(true);
+  it('package.json, plugin.json, .mcp.json, server.json and manifest.json are publishable', () => {
+    expect(checkPackaging({ root })).toEqual([]);
+  });
+
+  it('manifest.json and the README name exactly the served tools', () => {
+    expect(checkManifestRoster({ root, registered: tools, readme: true, prefix: 'musicbrainz' })).toEqual([]);
+  });
+
+  it('every version-carrying file is registered with release-please and in sync', () => {
+    expect(checkReleaseFiles({ root, versionFiles: ['src/version.ts'] })).toEqual([]);
   });
 });

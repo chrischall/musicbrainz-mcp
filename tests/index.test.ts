@@ -1,13 +1,5 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { registerLookupTools } from '../src/tools/lookup.js';
-import { registerSearchTools } from '../src/tools/search.js';
-import { registerBrowseTools } from '../src/tools/browse.js';
-import { registerCoverArtTools } from '../src/tools/coverart.js';
-import { registerResolveTools } from '../src/tools/resolve.js';
-import { registerUtilityTools } from '../src/tools/utilities.js';
-import { registerTagTools } from '../src/tools/tags.js';
-import { registerRatingTools } from '../src/tools/ratings.js';
-import { registerCollectionTools } from '../src/tools/collections.js';
+import { ALL_TOOLS } from './tools/all-tools.js';
 import { createTestHarness } from './helpers.js';
 
 // Register every tool on an McpServer and verify the full roster via a client.
@@ -20,15 +12,7 @@ describe('tool registry', () => {
 
   it('includes all 9 expected tools', async () => {
     harness = await createTestHarness((server) => {
-      registerLookupTools(server);
-      registerSearchTools(server);
-      registerBrowseTools(server);
-      registerCoverArtTools(server);
-      registerResolveTools(server);
-      registerUtilityTools(server);
-      registerTagTools(server);
-      registerRatingTools(server);
-      registerCollectionTools(server);
+      for (const register of ALL_TOOLS) register(server);
     });
 
     const tools = await harness.listTools();
