@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.1](https://github.com/chrischall/musicbrainz-mcp/compare/v1.3.0...v1.3.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* adopt mcp-utils 3.13 shared kit (brief view, mint hints, bridge port) ([#164](https://github.com/chrischall/musicbrainz-mcp/issues/164)) ([dd10e86](https://github.com/chrischall/musicbrainz-mcp/commit/dd10e86abc5cebeff45ec93836741f5505fc3b71))
+* **deps:** Bump @chrischall/mcp-utils ([#156](https://github.com/chrischall/musicbrainz-mcp/issues/156)) ([1c008f1](https://github.com/chrischall/musicbrainz-mcp/commit/1c008f17230ccd2f30398d5a24f3f7dea0d05241))
+* **deps:** Bump cross-spawn ([#165](https://github.com/chrischall/musicbrainz-mcp/issues/165)) ([ea81c64](https://github.com/chrischall/musicbrainz-mcp/commit/ea81c6499227ac8b59b4d7404fbd66ace5d41eea))
+* **deps:** Bump the production-dependencies group with 2 updates ([#158](https://github.com/chrischall/musicbrainz-mcp/issues/158)) ([1fac230](https://github.com/chrischall/musicbrainz-mcp/commit/1fac230fd75614fbd145dc6ee71f2524cadd1339))
+
 ## [1.3.0](https://github.com/chrischall/musicbrainz-mcp/compare/v1.2.7...v1.3.0) (2026-11-04)
 
 
