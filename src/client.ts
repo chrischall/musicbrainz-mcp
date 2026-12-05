@@ -11,6 +11,7 @@ import {
   UnreachableError,
   createOAuth2Refresher,
   createCachedTokenSource,
+  cancellableSleep,
   createThrottle,
   currentCallSignal,
   type CachedTokenSource,
@@ -186,7 +187,7 @@ export class MusicBrainzClient {
       },
       // The Retry-After wait ends the moment the caller cancels, rather than
       // sleeping up to 30s for nobody and then queueing another attempt.
-      sleep: (ms) => cancellableSleep(this.sleep, ms, currentCallSignal()),
+      sleep: (ms) => cancellableSleep(ms, this.sleep),
       // The throttle sits at the fetch seam so every HTTP *attempt* (retries
       // included) takes a 1.1s slot. The seam also captures `Retry-After`: the
       // `onRateLimited` ctx only covers a final 429, and MusicBrainz's own
@@ -328,26 +329,6 @@ function isAccountRead(query: Query): boolean {
   const inc = query.inc;
   const parts = Array.isArray(inc) ? inc : typeof inc === 'string' ? inc.split(/[+ ]/) : [];
   return parts.some((p) => p.startsWith('user-'));
-}
-
-/** `sleep(ms)`, ended early (rejecting with the signal's reason) when `signal` aborts. */
-function cancellableSleep(sleep: (ms: number) => Promise<void>, ms: number, signal: AbortSignal | undefined): Promise<void> {
-  if (!signal) return sleep(ms);
-  if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise<void>((resolve, reject) => {
-    const onAbort = () => reject(signal.reason);
-    signal.addEventListener('abort', onAbort, { once: true });
-    sleep(ms).then(
-      () => {
-        signal.removeEventListener('abort', onAbort);
-        resolve();
-      },
-      (err) => {
-        signal.removeEventListener('abort', onAbort);
-        reject(err);
-      },
-    );
-  });
 }
 
 /** Parse a JSON body; an empty body (e.g. a 204-style answer) is `undefined`. */
