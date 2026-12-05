@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { EdgeBlockedError, OAuth2RefreshError, RateLimitError, UnreachableError, withCallSignal, WriteOutcomeUnknownError } from '@chrischall/mcp-utils';
-import { MusicBrainzClient, type Query } from '../src/client.js';
+import { EdgeBlockedError, OAuth2RefreshError, RateLimitError, UnreachableError, withCallSignal, WriteOutcomeUnknownError, type Throttle } from '@chrischall/mcp-utils';
+import { MusicBrainzClient, type ClientOptions, type Query } from '../src/client.js';
 
 interface Recorded {
   url: string;
@@ -36,7 +36,7 @@ function mockFetch(plan: { match: string; responses: Response[] }[]) {
 const passThrough = <T>(fn: () => Promise<T>): Promise<T> => fn();
 const noSleep = (): Promise<void> => Promise.resolve();
 
-type OAuth = ConstructorParameters<typeof MusicBrainzClient>[0]['oauth'];
+type OAuth = ClientOptions['oauth'];
 function makeClient(fetchImpl: typeof fetch, oauth: OAuth = null) {
   return new MusicBrainzClient({ fetchImpl, throttle: passThrough, sleep: noSleep, now: () => 0, oauth });
 }
@@ -159,7 +159,7 @@ describe('MusicBrainzClient.get — account reads', () => {
       { match: '/ws/2/recording/', responses: [jsonResponse(401, { error: 'auth' }, { 'content-type': 'application/json' })] },
     ]);
     const client = makeClient(fetchImpl, null);
-    const err = await client.get('/recording/abc', { inc: 'user-ratings' }).catch((e) => e);
+    const err = await client.get<never>('/recording/abc', { inc: 'user-ratings' }).catch((e) => e);
     expect(calls[0].headers['Authorization']).toBeUndefined();
     expect(String(err.message)).toBe('Unauthorized (401) from MusicBrainz.');
     expect(err.hint).toMatch(/MUSICBRAINZ_OAUTH_/);
@@ -380,7 +380,7 @@ describe('MusicBrainzClient transport (fake timers)', () => {
     try {
       const { fetchImpl, calls } = hangingFetch();
       const client = new MusicBrainzClient({ fetchImpl, throttle: passThrough, oauth: null });
-      const pending = client.get('/artist/x').catch((e) => e);
+      const pending = client.get<never>('/artist/x').catch((e) => e);
       await vi.advanceTimersByTimeAsync(19_999);
       expect(calls).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(1);
@@ -424,7 +424,7 @@ describe('MusicBrainzClient transport (fake timers)', () => {
       const fetchImpl = (async () =>
         new Response(new ReadableStream<Uint8Array>({ start() {} }), { status: 200 })) as unknown as typeof fetch;
       const client = new MusicBrainzClient({ fetchImpl, throttle: passThrough, oauth: null });
-      const pending = client.get('/artist/x').catch((e) => e);
+      const pending = client.get<never>('/artist/x').catch((e) => e);
       await vi.advanceTimersByTimeAsync(20_000);
       expect(await pending).toBeInstanceOf(UnreachableError);
     } finally {
@@ -478,7 +478,7 @@ describe('MusicBrainzClient transport (fake timers)', () => {
       },
     ]);
     const client = makeClient(fetchImpl);
-    const err = await client.get('/release/x').catch((e) => e);
+    const err = await client.get<never>('/release/x').catch((e) => e);
     expect(calls).toHaveLength(3); // initial + 2 retries
     expect(err).toBeInstanceOf(RateLimitError);
     expect(err.retryAfterSeconds).toBe(7);
@@ -621,10 +621,10 @@ describe('MusicBrainzClient cancellation', () => {
   it('a call cancelled before it reaches the throttle sends nothing', async () => {
     const { fetchImpl, calls } = mockFetch([{ match: '/ws/2/artist', responses: [jsonResponse(200, {})] }]);
     const throttle = vi.fn(passThrough);
-    const client = new MusicBrainzClient({ fetchImpl, throttle, sleep: noSleep, now: () => 0, oauth: null });
+    const client = new MusicBrainzClient({ fetchImpl, throttle: throttle as Throttle, sleep: noSleep, now: () => 0, oauth: null });
     const controller = new AbortController();
     controller.abort(new Error('user cancelled'));
-    const err = await withCallSignal(controller.signal, () => client.get('/artist/x')).catch((e) => e);
+    const err = await withCallSignal(controller.signal, () => client.get<never>('/artist/x')).catch((e) => e);
     expect(calls).toHaveLength(0);
     expect(throttle).not.toHaveBeenCalled();
     expect(err).not.toBeInstanceOf(UnreachableError);
@@ -643,7 +643,7 @@ describe('MusicBrainzClient cancellation', () => {
     };
     const client = new MusicBrainzClient({ fetchImpl, throttle: passThrough, sleep, now: () => 0, oauth: null });
     const controller = new AbortController();
-    const pending = withCallSignal(controller.signal, () => client.get('/release/x')).catch((e) => e);
+    const pending = withCallSignal(controller.signal, () => client.get<never>('/release/x')).catch((e) => e);
     await vi.waitFor(() => expect(sleeps).toHaveLength(1));
     controller.abort(new Error('user cancelled'));
     const err = await pending;
