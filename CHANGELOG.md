@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.2](https://github.com/chrischall/musicbrainz-mcp/compare/v1.3.1...v1.3.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#173](https://github.com/chrischall/musicbrainz-mcp/issues/173)) ([ee7ac48](https://github.com/chrischall/musicbrainz-mcp/commit/ee7ac48616990d19c3fc7a1f378972bd4f7bade1))
+* **deps:** Bump the production-dependencies group with 2 updates ([#171](https://github.com/chrischall/musicbrainz-mcp/issues/171)) ([89d1eb5](https://github.com/chrischall/musicbrainz-mcp/commit/89d1eb5b2d1c16f201434721a81b7187293b6166))
+
 ## [1.3.1](https://github.com/chrischall/musicbrainz-mcp/compare/v1.3.0...v1.3.1) (2026-12-15)
 
 
